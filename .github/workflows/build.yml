@@ -7,7 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: if [ -f Corevia.zip ]; then unzip -o Corevia.zip; fi
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
@@ -15,6 +14,6 @@ jobs:
       - run: gradle assembleDebug
       - run: |
           cp app/build/outputs/apk/debug/app-debug.apk Corevia.apk
-          gh release create "v${{ github.run_number }}" Corevia.apk --title "Corevia build ${{ github.run_number }}" --notes "APK debug"
+          gh release create "v2.0.${{ github.run_number }}" Corevia.apk --title "Corevia 2.0 (build ${{ github.run_number }})" --notes "APK debug"
         env:
           GH_TOKEN: ${{ github.token }}

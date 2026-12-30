@@ -29,8 +29,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.*
 
-val Bg = Color(0xFF07061A); val CardC = Color(0xFF15132B); val Purple = Color(0xFF6C4CFF)
-val Muted = Color(0xFFA9A5C8); val Green = Color(0xFF2FD67B); val Blue = Color(0xFF2EA8FF)
+val Bg = Color(0xFF000000); val CardC = Color(0xFF1C1C1E); val Purple = Color(0xFF7D5CFF)
+val Muted = Color(0xFF8E8E93); val Green = Color(0xFF30D158); val Blue = Color(0xFF0A84FF)
 val Red = Color(0xFFFF7A7A); val Yellow = Color(0xFFFFCC1F)
 
 /** Klik tanpa ripple / highlight. */
@@ -41,14 +41,17 @@ fun gb(b: Long) = "%.1f GB".format(b / 1e9)
     Text(s, m, color, size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = align, lineHeight = (size * 1.35f).sp)
 
 @Composable fun Box1(m: Modifier = Modifier, c: @Composable ColumnScope.() -> Unit) =
-    Column(m.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardC).padding(16.dp), content = c)
+    Column(m.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CardC).padding(16.dp), content = c)
 
 @Composable fun Ic(i: ImageVector, c: Color = Purple, s: Int = 24) = Icon(i, null, Modifier.size(s.dp), c)
 
-@Composable fun Line(i: ImageVector, k: String, v: String, f: () -> Unit = {}) =
-    Row(Modifier.fillMaxWidth().tap(f).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Ic(i, Muted, 22); T(k, m = Modifier.padding(start = 12.dp).weight(1f)); T(v, 13, Muted)
+@Composable fun Line(i: ImageVector, k: String, v: String, f: () -> Unit = {}) = Column(Modifier.tap(f)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(listOf(Purple, Blue, Color(0xFFFF9F0A), Color(0xFF34A853))[Math.floorMod(k.hashCode(), 4)]), Alignment.Center) { Ic(i, Color.White, 19) }
+        T(k, 15, m = Modifier.padding(start = 12.dp).weight(1f)); T(v, 14, Muted)
     }
+    HorizontalDivider(Modifier.padding(start = 42.dp), 0.5.dp, Color(0xFF38383A))
+}
 
 @Composable fun Ring(pct: Int, size: Int, color: Color, label: String = "") = Box(Modifier.size(size.dp), Alignment.Center) {
     Canvas(Modifier.fillMaxSize().padding(8.dp)) {
@@ -131,17 +134,16 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     else -> Column(Modifier.fillMaxSize()) {
-                        Row(Modifier.fillMaxWidth().padding(20.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (page == "home") Image(painterResource(R.drawable.logo), null, Modifier.size(32.dp))
-                            else T("←", 24, m = Modifier.tap { page = "home" })
-                            val title = mapOf("home" to "Corevia", "storage" to "Penyimpanan", "temp" to "Suhu & Baterai", "cpu" to "CPU & RAM",
-                                "history" to "Riwayat", "device" to "Detail Perangkat", "set" to "Pengaturan")[page]!!
-                            T(title, 18, bold = true, m = Modifier.padding(start = 12.dp).weight(1f))
-                            if (page == "home") Box(Modifier.tap { page = "set" }) { Ic(Icons.Outlined.Settings, Color.White) }
+                        val title = mapOf("home" to "Corevia", "storage" to "Penyimpanan", "temp" to "Suhu & Baterai", "cpu" to "CPU & RAM",
+                            "apps" to "Keamanan", "history" to "Riwayat", "device" to "Perangkat", "set" to "Setelan")[page]!!
+                        Column(Modifier.padding(20.dp, 12.dp)) {
+                            if (page in listOf("storage", "temp", "cpu")) T("‹ Kembali", 17, Purple, m = Modifier.tap { page = "home" })
+                            T(title, 34, bold = true)
                         }
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
                             Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
                             when (page) {
+                                "apps" -> Apps()
                                 "home" -> {
                                     Box(Modifier.tap { page = "storage" }) { Ring(usedPct, 200, Purple, "Penyimpanan\nTerpakai") }
                                     Box1(Modifier.tap { page = "storage" }) { Line(Icons.Outlined.Storage, "${gb(used)} / ${gb(s.total)}", "›") { page = "storage" } }
@@ -150,6 +152,16 @@ class MainActivity : ComponentActivity() {
                                         Box1(Modifier.weight(1f).tap { page = "temp" }) { Ic(Icons.Outlined.BatteryChargingFull, Green, 30); T("${s.level}%", 18, bold = true); T("Baterai", 12, Muted) }
                                     }
                                     Box1(Modifier.tap { page = "cpu" }) { Row { T("Penggunaan CPU", m = Modifier.weight(1f)); T(cpuText, bold = true) }; Graph(cpu, Purple) }
+                                    Box1(Modifier.tap { page = "apps" }) { Line(Icons.Outlined.Security, "Periksa aplikasi", "›") { page = "apps" } }
+                                    Box1 {
+                                        T("Ringkasan", 20, bold = true)
+                                        val up = android.os.SystemClock.elapsedRealtime() / 60000
+                                        Line(Icons.Outlined.Timer, "Waktu aktif", "${up / 60} j ${up % 60} m")
+                                        Line(Icons.Outlined.Memory, "RAM tersedia", gb(s.ramFree))
+                                        Line(Icons.Outlined.PhoneAndroid, "Layar", resources.displayMetrics.let { "${it.widthPixels} × ${it.heightPixels}" })
+                                        Line(Icons.Outlined.Speed, "Inti CPU", "${Runtime.getRuntime().availableProcessors()}")
+                                        Line(Icons.Outlined.Android, "Patch keamanan", Build.VERSION.SECURITY_PATCH)
+                                    }
                                 }
                                 "storage" -> {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -196,14 +208,14 @@ class MainActivity : ComponentActivity() {
                                         Line(Icons.Outlined.DarkMode, "Tema", "Gelap")
                                         Line(Icons.Outlined.Sync, "Update Otomatis", "Setiap $every detik ›") { every = if (every == 1) 2 else if (every == 2) 5 else 1; pref.edit().putInt("every", every).apply() }
                                     }
-                                    Box1 { Line(Icons.Outlined.Info, "Versi", "v1.0.0"); Line(Icons.Outlined.Balance, "Lisensi", "MIT License"); Line(Icons.Outlined.FavoriteBorder, "Tentang Corevia", "Monitor perangkat") }
+                                    Box1 { Line(Icons.Outlined.Info, "Versi", "v2.0.0"); Line(Icons.Outlined.Balance, "Lisensi", "MIT License"); Line(Icons.Outlined.FavoriteBorder, "Tentang Corevia", "Monitor perangkat") }
                                     Button1("Keluar Aplikasi") { finishAffinity() }
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
                         }
-                        Row(Modifier.fillMaxWidth().background(CardC).padding(vertical = 10.dp)) {
-                            listOf(Triple("home", "Beranda", Icons.Outlined.Home), Triple("history", "Riwayat", Icons.Outlined.History),
+                        Row(Modifier.fillMaxWidth().background(Color(0xF2121214)).padding(vertical = 8.dp)) {
+                            listOf(Triple("home", "Beranda", Icons.Outlined.Home), Triple("apps", "Keamanan", Icons.Outlined.Security), Triple("history", "Riwayat", Icons.Outlined.History),
                                 Triple("device", "Perangkat", Icons.Outlined.PhoneAndroid), Triple("set", "Setelan", Icons.Outlined.Settings)).forEach { (id, name, icon) ->
                                 val c = if (page == id) Purple else Muted
                                 Column(Modifier.weight(1f).tap { page = id }, horizontalAlignment = Alignment.CenterHorizontally) { Ic(icon, c); T(name, 11, c) }
